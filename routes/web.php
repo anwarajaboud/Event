@@ -7,7 +7,11 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\PasswordResetController; // ← AJOUTÉ
 
-Route::get('/', [AuthController::class, 'showLogin'])->name('login');
+Route::get('/', function () {
+    return view('layouts.Accueil');
+})->name('home');
+
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -26,6 +30,9 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/events/{id}', [EventController::class, 'destroy'])->name('events.destroy');
     Route::post('/events/{id}/participate', [EventController::class, 'participate'])->name('events.participate');
     Route::delete('/events/{id}/participate', [EventController::class, 'cancelParticipation'])->name('events.cancel-participation');
+
+    // Send message to a participant (server-side)
+    Route::post('/events/{id}/contact-participant', [EventController::class, 'contactParticipant'])->name('events.contact-participant');
 
     // Admin routes
     Route::middleware([\App\Http\Middleware\AdminMiddleware::class])->prefix('admin')->group(function () {

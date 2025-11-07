@@ -49,8 +49,68 @@
                 </form>
             </div>
         </section>
+        <section>
+            <h3 class="section-title">Participants</h3>
+            <div class="card p-3">
+                @if($event->participants && $event->participants->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Nom</th>
+                                    <th>Email</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($event->participants as $participant)
+                                    @php $user = $participant->user; @endphp
+                                    <tr>
+                                        <td>{{ $user ? $user->name : 'Utilisateur supprimé' }}</td>
+                                        <td>{{ $user ? $user->email : '-' }}</td>
+                                        <td>
+                                            @php
+                                                $userEmail = $user->email ?? null;
+                                            @endphp
+                                            @if($userEmail)
+                                                <button type="button" class="btn btn-sm btn-primary" onclick="toggleContactForm({{ $participant->id_Participant }})">Contacter</button>
+
+                                                <div id="contact-form-{{ $participant->id_Participant }}" style="display:none; margin-top:8px;">
+                                                    <form method="POST" action="{{ route('events.contact-participant', $event->id_event) }}">
+                                                        @csrf
+                                                        <input type="hidden" name="participant_id" value="{{ $participant->id_Participant }}">
+                                                        <div class="mb-2">
+                                                            <textarea name="message" class="form-control form-control-sm" rows="3" placeholder="Votre message au participant..."></textarea>
+                                                        </div>
+                                                        <div class="d-flex gap-2">
+                                                            <button type="submit" class="btn btn-sm btn-success">Envoyer</button>
+                                                            <button type="button" class="btn btn-sm btn-secondary" onclick="toggleContactForm({{ $participant->id_Participant }})">Annuler</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            @else
+                                                -
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p>Aucun participant pour cet événement.</p>
+                @endif
+            </div>
+        </section>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function toggleContactForm(id) {
+            const el = document.getElementById('contact-form-' + id);
+            if (!el) return;
+            el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
+        }
+    </script>
 </body>
 </html>

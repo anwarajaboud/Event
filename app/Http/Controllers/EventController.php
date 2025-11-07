@@ -109,6 +109,9 @@ class EventController extends Controller
                 ->with('error', 'Vous n\'êtes pas autorisé à modifier cet événement.');
         }
 
+        // Charger les participants et leurs utilisateurs pour la vue
+        $event->load('participants.user');
+
         return view('edit-event', compact('event'));
     }
 
@@ -165,5 +168,42 @@ class EventController extends Controller
             
         return redirect()->route('dashboard')
             ->with('success', 'Vous ne participez plus à cet événement.');
+    }
+
+    /**
+     * Send a message to a participant via server-side email (does not rely on user's mail client).
+     * Expects: participant_id, message
+     */
+    public function contactParticipant(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'participant_id' => 'required|integer|exists:participant,id_Participant',
+            'message' => 'required|string|max:2000',
+        ]);
+
+        $participant = Participant::find($validated['participant_id']);
+
+        if (!$participant || $participant->id_event != $id) {
+            return back()->with('error', 'Participant non trouvé pour cet événement.');
+        }
+
+        $user = $participant->user;
+        if (!$user || empty($user->email)) {
+            return back()->with('error', 'L\'utilisateur n\'a pas d\'adresse e-mail valide.');
+        }
+
+        try {
+            $subject = "Message à propos de l'événement: {$participant->event->Nom}";
+
+            Mail::raw($validated['message'], function ($message) use ($user, $subject) {
+                $message->to($user->email)
+                        ->subject($subject);
+            });
+
+            return back()->with('success', 'Message envoyé au participant.');
+        } catch (\Exception $e) {
+            \Log::error('Erreur envoi message participant: '.$e->getMessage());
+            return back()->with('error', 'Erreur lors de l\'envoi du message.');
+        }
     }
 }
