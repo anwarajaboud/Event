@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -49,19 +48,41 @@
                         @csrf
                         <div class="mb-3">
                             <label class="form-label">Nom</label>
-                            <input type="text" name="nom" class="form-control" required>
+                            <input type="text" name="nom" class="form-control" 
+                                   minlength="2" 
+                                   pattern="[a-zA-Z]{2,}" 
+                                   title="Le nom doit contenir au moins 2 lettres (sans espaces, chiffres ou accents)"
+                                   value="{{ old('nom') }}"
+                                   required>
+                            @error('nom')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Prénom</label>
-                            <input type="text" name="prenom" class="form-control" required>
+                            <input type="text" name="prenom" class="form-control" 
+                                   minlength="2" 
+                                   pattern="[a-zA-Z]{2,}" 
+                                   title="Le prénom doit contenir au moins 2 lettres (sans espaces, chiffres ou accents)"
+                                   value="{{ old('prenom') }}"
+                                   required>
+                            @error('prenom')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Email</label>
-                            <input type="email" name="email" class="form-control" required>
+                            <input type="email" name="email" class="form-control" value="{{ old('email') }}" required>
+                            @error('email')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Mot de passe</label>
                             <input type="password" name="password" class="form-control" required>
+                            @error('password')
+                                <div class="text-danger small mt-1">{{ $message }}</div>
+                            @enderror
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Confirmer le mot de passe</label>

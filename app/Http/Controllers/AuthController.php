@@ -18,10 +18,15 @@ class AuthController extends Controller
     {
         try {
             $validated = $request->validate([
-                'nom' => 'required|string|max:255',
-                'prenom' => 'required|string|max:255',
+                'nom' => 'required|string|min:2|max:255|regex:/^[a-zA-Z]+$/',
+                'prenom' => 'required|string|min:2|max:255|regex:/^[a-zA-Z]+$/',
                 'email' => 'required|email|unique:utilisateur,Email',
                 'password' => 'required|confirmed|min:6',
+            ], [
+                'nom.min' => 'Le nom doit contenir au moins 2 lettres.',
+                'nom.regex' => 'Le nom ne doit contenir que des lettres (sans espaces, chiffres ou accents).',
+                'prenom.min' => 'Le prénom doit contenir au moins 2 lettres.',
+                'prenom.regex' => 'Le prénom ne doit contenir que des lettres (sans espaces, chiffres ou accents).',
             ]);
 
             $user = User::create([

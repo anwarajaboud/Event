@@ -2,104 +2,93 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
-use App\Models\Evenement;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 
-class AdminController extends Controller
+class AuthController extends Controller
 {
-    public function dashboard()
+    public function showLogin()
     {
-        if (Auth::user()->role !== 'admin') {
-            return redirect()->route('dashboard')
-                ->with('error', 'Accès non autorisé.');
-        }
-        return view('admin.dashboard');
+        return view('login');
     }
 
-    public function users()
+    public function register(Request $request)
     {
-        if (Auth::user()->role !== 'admin') {
-            return redirect()->route('dashboard')
-                ->with('error', 'Accès non autorisé.');
+        try {
+            $validated = $request->validate([
+                'nom' => 'required|string|max:255',
+                'prenom' => 'required|string|max:255',
+                'email' => 'required|email|unique:utilisateur,Email',
+                'password' => 'required|confirmed|min:6',
+            ]);
+
+            $user = User::create([
+                'Nom' => $validated['nom'],
+                'Prenom' => $validated['prenom'],
+                'Email' => $validated['email'],
+                'password' => $validated['password'],
+                'role' => 'user',
+            ]);
+
+            if (!$user) {
+                return back()->with('error', 'Erreur lors de la création du compte.');
+            }
+
+            Auth::login($user);
+            return redirect()->route('dashboard')->with('success', 'Compte créé avec succès!');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Erreur lors de la création du compte: ' . $e->getMessage())->withInput();
         }
-        $users = User::all();
-        return view('admin.users', compact('users'));
     }
 
-    public function events()
+    public function login(Request $request)
     {
-        if (Auth::user()->role !== 'admin') {
-            return redirect()->route('dashboard')
-                ->with('error', 'Accès non autorisé.');
-        }
-        // Eager load creator and participants count to avoid N+1 and to provide participants_count in the view
-        $events = Evenement::with('createur')->withCount('participants')->get();
-        return view('admin.events', compact('events'));
-    }
-
-    public function editUser($id)
-    {
-        if (Auth::user()->role !== 'admin') {
-            return redirect()->route('dashboard')
-                ->with('error', 'Accès non autorisé.');
-        }
-        $user = User::findOrFail($id);
-        return view('admin.edit-user', compact('user'));
-    }
-
-    public function updateUser(Request $request, $id)
-    {
-        if (Auth::user()->role !== 'admin') {
-            return redirect()->route('dashboard')
-                ->with('error', 'Accès non autorisé.');
-        }
-
-        $user = User::findOrFail($id);
-
-        $validated = $request->validate([
-            'nom' => 'required|string|max:255',
-            'prenom' => 'required|string|max:255',
-            'email' => 'required|email|unique:utilisateur,Email,'.$id.',id_user',
-            'role' => 'required|in:user,admin',
-            'password' => 'nullable|min:6|confirmed',
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
         ]);
 
-        $userData = [
-            'Nom' => $validated['nom'],
-            'Prenom' => $validated['prenom'],
-            'Email' => $validated['email'],
-            'role' => $validated['role'],
+        $user = User::where('Email', $request->email)->first();
+        
+        if (!$user) {
+            return back()->with('error', 'Email ou mot de passe incorrect.');
+        }
+
+        if (strlen($user->password) < 60) {
+            $user->password = $user->password;
+            $user->save();
+        }
+
+        $credentials = [
+            'Email' => $request->email,
+            'password' => $request->password,
         ];
 
-        if (!empty($validated['password'])) {
-            $userData['password'] = Hash::make($validated['password']);
+        if (Auth::attempt($credentials)) {
+            $request->session()->regenerate();
+            
+            if ($user->role === 'admin') {
+                return redirect()->route('admin.dashboard');
+            }
+            
+            return redirect()->route('dashboard');
         }
 
-        $user->update($userData);
-
-        return redirect()->route('admin.users')
-            ->with('success', 'Utilisateur mis à jour avec succès!');
+        return back()->with('error', 'Email ou mot de passe incorrect.');
     }
 
-    public function destroyUser($id)
+    public function logout(Request $request)
     {
-        if (Auth::user()->role !== 'admin') {
-            return redirect()->route('dashboard')
-                ->with('error', 'Accès non autorisé.');
-        }
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect('/');
+    }
 
-        if (Auth::id() === (int)$id) {
-            return redirect()->route('admin.users')
-                ->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
-        }
-
-        $user = User::findOrFail($id);
-        $user->delete();
-
-        return redirect()->route('admin.users')
-            ->with('success', 'Utilisateur supprimé avec succès!');
+    public function dashboard()
+    {
+        return view('dashboard');
     }
 }
